@@ -1,0 +1,185 @@
+import { sql } from "@/lib/db";
+import { updateAppointmentStatus } from "../actions";
+import { formatDateEs, formatTimeEs, formatARS } from "@/lib/format";
+import { TZDate } from "@date-fns/tz";
+import { TIMEZONE } from "@/lib/availability";
+import { addDays, format, startOfDay } from "date-fns";
+
+export const dynamic = "force-dynamic";
+
+const statusLabels: Record<string, string> = {
+  pending: "Pendiente",
+  confirmed: "Confirmado",
+  rejected: "Rechazado",
+  cancelled: "Cancelado",
+};
+const statusColors: Record<string, string> = {
+  pending: "bg-gold/20 text-ink",
+  confirmed: "bg-teal-300/40 text-ink",
+  rejected: "bg-red-100 text-red-800",
+  cancelled: "bg-ink/10 text-ink/70",
+};
+const dayNames = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+export default async function TurnosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; from?: string; to?: string; view?: string; week?: string }>;
+}) {
+  const sp = await searchParams;
+  const status = sp.status && statusLabels[sp.status] ? sp.status : "";
+  const from = sp.from ?? "";
+  const to = sp.to ?? "";
+  const view = sp.view === "calendario" ? "calendario" : "lista";
+
+  const fromTs = /^\d{4}-\d{2}-\d{2}$/.test(from) ? new TZDate(`${from}T00:00:00`, TIMEZONE) : null;
+  const toTs = /^\d{4}-\d{2}-\d{2}$/.test(to) ? addDays(new TZDate(`${to}T00:00:00`, TIMEZONE), 1) : null;
+  const appointments = await sql`
+    SELECT a.*, s.name AS service_name, s.duration_min, s.price_ars
+    FROM appointments a JOIN services s ON s.id = a.service_id
+    WHERE (${status} = '' OR a.status = ${status})
+      AND (${fromTs}::timestamptz IS NULL OR a.starts_at >= ${fromTs})
+      AND (${toTs}::timestamptz IS NULL OR a.starts_at < ${toTs})
+    ORDER BY a.starts_at DESC
+    LIMIT 200`;
+
+  const nowTz = new TZDate(new Date(), TIMEZONE);
+  const weekStart = sp.week
+    ? new TZDate(`${sp.week}T00:00:00`, TIMEZONE)
+    : startOfDay(nowTz);
+  const weekEnd = addDays(weekStart, 7);
+  const weekAppointments = view === "calendario"
+    ? await sql`
+        SELECT a.*, s.name AS service_name FROM appointments a JOIN services s ON s.id = a.service_id
+        WHERE a.starts_at >= ${weekStart} AND a.starts_at < ${weekEnd} AND a.status IN ('pending','confirmed')
+        ORDER BY a.starts_at`
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-serif text-2xl text-purple-700 font-semibold">Turnos</h1>
+        <div className="ml-auto flex gap-2 text-sm">
+          <a href={`/admin/turnos?status=${status}`} className={`px-3 py-1.5 rounded-full border ${view === "lista" ? "bg-purple-700 text-white border-purple-700" : "border-lilac-300"}`}>Lista</a>
+          <a href="/admin/turnos?view=calendario" className={`px-3 py-1.5 rounded-full border ${view === "calendario" ? "bg-purple-700 text-white border-purple-700" : "border-lilac-300"}`}>Calendario</a>
+        </div>
+      </div>
+
+      {view === "lista" && (
+        <>
+          <form method="get" className="flex flex-wrap gap-3 items-end text-sm bg-white rounded-xl border border-lilac-100 p-4">
+            <div>
+              <label htmlFor="f-status" className="block text-xs text-ink/70 mb-1">Estado</label>
+              <select id="f-status" name="status" defaultValue={status} className="rounded-lg border border-lilac-300 px-2 py-1.5">
+                <option value="">Todos</option>
+                {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="f-from" className="block text-xs text-ink/70 mb-1">Desde</label>
+              <input id="f-from" type="date" name="from" defaultValue={from} className="rounded-lg border border-lilac-300 px-2 py-1.5" />
+            </div>
+            <div>
+              <label htmlFor="f-to" className="block text-xs text-ink/70 mb-1">Hasta</label>
+              <input id="f-to" type="date" name="to" defaultValue={to} className="rounded-lg border border-lilac-300 px-2 py-1.5" />
+            </div>
+            <button type="submit" className="px-4 py-1.5 rounded-full bg-purple-700 text-white">Filtrar</button>
+          </form>
+
+          {appointments.length === 0 && <p className="text-ink/70">No hay turnos con esos filtros.</p>}
+          <ul className="space-y-3">
+            {appointments.map((a) => (
+              <li key={a.id} className="bg-white rounded-xl border border-lilac-100 p-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusColors[a.status]}`}>
+                    {statusLabels[a.status]}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium">{a.customer_name} · {a.service_name}</p>
+                    <p className="text-sm text-ink/70">
+                      {formatDateEs(a.starts_at)} · {formatTimeEs(a.starts_at)} hs · {formatARS(a.price_ars)}
+                    </p>
+                    <p className="text-sm text-ink/70">{a.customer_phone} · {a.customer_email}</p>
+                    {a.notes && <p className="text-sm text-ink/60 mt-1">Notas: {a.notes}</p>}
+                    {a.rejection_reason && <p className="text-sm text-red-700 mt-1">Motivo: {a.rejection_reason}</p>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {a.status === "pending" && (
+                    <>
+                      <form action={updateAppointmentStatus}>
+                        <input type="hidden" name="id" value={a.id} />
+                        <input type="hidden" name="action" value="confirm" />
+                        <button className="px-4 py-1.5 rounded-full bg-teal-500 text-white text-sm">Aprobar</button>
+                      </form>
+                      <form action={updateAppointmentStatus} className="flex gap-1">
+                        <input type="hidden" name="id" value={a.id} />
+                        <input type="hidden" name="action" value="reject" />
+                        <input name="reason" placeholder="Motivo (opcional)" aria-label="Motivo del rechazo"
+                          className="rounded-lg border border-lilac-300 px-2 py-1 text-sm w-36" />
+                        <button className="px-4 py-1.5 rounded-full bg-red-600 text-white text-sm">Rechazar</button>
+                      </form>
+                    </>
+                  )}
+                  {(a.status === "pending" || a.status === "confirmed") && (
+                    <form action={updateAppointmentStatus}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <input type="hidden" name="action" value="cancel" />
+                      <button className="px-4 py-1.5 rounded-full border border-ink/30 text-sm">Cancelar</button>
+                    </form>
+                  )}
+                  <a
+                    href={`https://wa.me/${a.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                      `Hola ${a.customer_name}! Te escribo de GM Nails Studio por tu turno del ${formatDateEs(a.starts_at)} a las ${formatTimeEs(a.starts_at)} hs.`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-1.5 rounded-full border border-teal-500 text-teal-500 text-sm"
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {view === "calendario" && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 text-sm">
+            <a className="px-3 py-1 rounded-full border border-lilac-300" href={`/admin/turnos?view=calendario&week=${format(addDays(weekStart, -7), "yyyy-MM-dd")}`}>← Semana anterior</a>
+            <span className="font-medium">
+              Semana del {formatDateEs(weekStart)}
+            </span>
+            <a className="px-3 py-1 rounded-full border border-lilac-300" href={`/admin/turnos?view=calendario&week=${format(addDays(weekStart, 7), "yyyy-MM-dd")}`}>Semana siguiente →</a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+            {Array.from({ length: 7 }).map((_, i) => {
+              const day = addDays(weekStart, i);
+              const dayStr = format(day, "yyyy-MM-dd");
+              const items = weekAppointments.filter((a) => {
+                const t = new TZDate(new Date(a.starts_at), TIMEZONE);
+                return format(t, "yyyy-MM-dd") === dayStr;
+              });
+              return (
+                <div key={i} className="bg-white rounded-xl border border-lilac-100 p-2 min-h-24">
+                  <p className="text-xs font-medium text-purple-700 capitalize">
+                    {dayNames[day.getDay()]} {day.getDate()}
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {items.map((a) => (
+                      <li key={a.id} className={`text-xs rounded-lg px-1.5 py-1 ${a.status === "pending" ? "bg-gold/20" : "bg-teal-300/40"}`}>
+                        {formatTimeEs(a.starts_at)} {a.customer_name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
