@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { updateAppointmentStatus } from "../actions";
+import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import { formatDateEs, formatTimeEs, formatARS } from "@/lib/format";
 import { TZDate } from "@date-fns/tz";
 import { TIMEZONE, zonedDateTime } from "@/lib/availability";
@@ -117,7 +118,10 @@ export default async function TurnosPage({
                         <input type="hidden" name="action" value="reject" />
                         <input name="reason" placeholder="Motivo (opcional)" aria-label="Motivo del rechazo"
                           className="rounded-lg border border-lilac-300 px-2 py-1 text-sm w-36" />
-                        <button className="px-4 py-1.5 rounded-full bg-red-600 text-white text-sm">Rechazar</button>
+                        <ConfirmSubmitButton
+                          message={`¿Rechazar el turno de ${a.customer_name} (${a.service_name}) del ${formatDateEs(a.starts_at)} a las ${formatTimeEs(a.starts_at)} hs? No se puede deshacer.`}
+                          className="px-4 py-1.5 rounded-full bg-red-600 text-white text-sm"
+                        >Rechazar</ConfirmSubmitButton>
                       </form>
                     </>
                   )}
@@ -125,7 +129,10 @@ export default async function TurnosPage({
                     <form action={updateAppointmentStatus}>
                       <input type="hidden" name="id" value={a.id} />
                       <input type="hidden" name="action" value="cancel" />
-                      <button className="px-4 py-1.5 rounded-full border border-ink/30 text-sm">Cancelar</button>
+                      <ConfirmSubmitButton
+                        message={`¿Cancelar el turno de ${a.customer_name} (${a.service_name}) del ${formatDateEs(a.starts_at)} a las ${formatTimeEs(a.starts_at)} hs? Si estaba confirmado, se elimina el evento del calendario y se avisa a la clienta. No se puede deshacer.`}
+                        className="px-4 py-1.5 rounded-full border border-ink/30 text-sm"
+                      >Cancelar</ConfirmSubmitButton>
                     </form>
                   )}
                   <a
