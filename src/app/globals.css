@@ -20,6 +20,11 @@ body {
   @apply bg-white text-ink font-sans antialiased;
 }
 
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .watercolor-blob {
   position: absolute;
   border-radius: 9999px;

@@ -62,7 +62,7 @@ export default async function Home() {
             <p className="text-lg text-ink/80 italic">Uñas que inspiran, detalles que enamoran.</p>
             <a
               href="#turnos"
-              className="inline-block mt-8 px-8 py-3 rounded-full bg-purple-700 text-white font-medium hover:bg-purple-500 transition-colors"
+              className="inline-block mt-8 px-8 py-3 rounded-full bg-purple-700 text-white font-medium hover:bg-purple-500 active:bg-purple-500 md:transition-colors select-none [-webkit-touch-callout:none] transform-gpu isolate"
             >
               Reservar turno
             </a>
