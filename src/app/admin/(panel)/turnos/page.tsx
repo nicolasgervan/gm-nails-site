@@ -1,6 +1,8 @@
 import { sql } from "@/lib/db";
 import { updateAppointmentStatus } from "../actions";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
+import { whatsappNumber } from "@/lib/whatsapp";
+import { siteBaseUrl } from "@/lib/site";
 import { formatDateEs, formatTimeEs, formatARS } from "@/lib/format";
 import { TZDate } from "@date-fns/tz";
 import { TIMEZONE, zonedDateTime } from "@/lib/availability";
@@ -103,6 +105,14 @@ export default async function TurnosPage({
                     <p className="text-sm text-ink/70">{a.customer_phone} · {a.customer_email}</p>
                     {a.notes && <p className="text-sm text-ink/60 mt-1">Notas: {a.notes}</p>}
                     {a.rejection_reason && <p className="text-sm text-red-700 mt-1">Motivo: {a.rejection_reason}</p>}
+                    {a.status === "cancelled" && a.cancelled_by === "customer" && (
+                      <p className="text-xs mt-1 px-2 py-0.5 rounded-full bg-gold/20 text-ink/80 inline-block">Cancelado por la clienta</p>
+                    )}
+                    {a.status === "pending" && a.previous_starts_at && (
+                      <p className="text-xs mt-1 px-2 py-0.5 rounded-full bg-lilac-100 text-purple-700 inline-block">
+                        Reprogramado por la clienta (antes: {formatDateEs(a.previous_starts_at)} {formatTimeEs(a.previous_starts_at)} hs)
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-3">
@@ -136,7 +146,7 @@ export default async function TurnosPage({
                     </form>
                   )}
                   <a
-                    href={`https://wa.me/${a.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                    href={`https://wa.me/${whatsappNumber(a.customer_phone) ?? ""}?text=${encodeURIComponent(
                       `Hola ${a.customer_name}! Te escribo de GM Nails Studio por tu turno del ${formatDateEs(a.starts_at)} a las ${formatTimeEs(a.starts_at)} hs.`,
                     )}`}
                     target="_blank"
@@ -145,6 +155,18 @@ export default async function TurnosPage({
                   >
                     WhatsApp
                   </a>
+                  {(a.status === "pending" || a.status === "confirmed") && (
+                    <a
+                      href={`https://wa.me/${whatsappNumber(a.customer_phone) ?? ""}?text=${encodeURIComponent(
+                        `Hola ${a.customer_name}! Te paso el enlace para ver, modificar o cancelar tu turno de ${a.service_name} del ${formatDateEs(a.starts_at)} a las ${formatTimeEs(a.starts_at)} hs: ${siteBaseUrl()}/turno/${a.manage_token}  (se puede modificar o cancelar hasta 24 hs antes). — GM Nails Studio`,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-1.5 rounded-full border border-purple-700 text-purple-700 text-sm"
+                    >
+                      Enviar enlace
+                    </a>
+                  )}
                 </div>
               </li>
             ))}

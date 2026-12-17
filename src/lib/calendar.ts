@@ -16,11 +16,13 @@ export type CalendarAppointment = {
   notes: string;
   startsAt: Date | string;
   endsAt: Date | string;
+  manageUrl?: string;
 };
 
 export function buildEventBody(a: CalendarAppointment): object {
   const lines = [`WhatsApp: ${a.customerPhone}`, `Email: ${a.customerEmail}`];
   if (a.notes.trim()) lines.push(`Notas: ${a.notes}`);
+  if (a.manageUrl) lines.push(`Modificar o cancelar: ${a.manageUrl}`);
   return {
     summary: `${a.serviceName} · ${a.customerName}`,
     description: lines.join("\n"),

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import BookingFlow from "@/components/BookingFlow";
+import MyAppointmentBanner from "@/components/MyAppointmentBanner";
 import Gallery from "@/components/Gallery";
 import { sql } from "@/lib/db";
 import { getContactSettings } from "@/lib/settings";
@@ -66,6 +67,7 @@ export default async function Home() {
             >
               Reservar turno
             </a>
+            <MyAppointmentBanner />
           </div>
         </section>
 

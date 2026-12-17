@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { STORAGE_KEY, parseStored, addStored } from "@/lib/myAppointments";
 import { formatARS } from "@/lib/format";
 
 type Service = {
@@ -31,6 +32,8 @@ export default function BookingFlow({ services, policy }: { services: Service[];
   const [time, setTime] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error" | "conflict">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [manageToken, setManageToken] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   async function loadMonth(m: string, svc: Service) {
     setDays(null);
@@ -91,6 +94,16 @@ export default function BookingFlow({ services, policy }: { services: Service[];
         body: JSON.stringify(body),
       });
       if (res.status === 201) {
+        const data = await res.json().catch(() => ({}));
+        if (typeof data.manageToken === "string") {
+          setManageToken(data.manageToken);
+          try {
+            const list = addStored(parseStored(localStorage.getItem(STORAGE_KEY)), data.manageToken, Date.now());
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          } catch {
+            // storage bloqueado: el enlace igual se muestra en la tarjeta
+          }
+        }
         setStatus("done");
       } else if (res.status === 409) {
         setStatus("conflict");
@@ -130,6 +143,26 @@ export default function BookingFlow({ services, policy }: { services: Service[];
         <p className="mt-2 text-ink/80">
           Te confirmamos a la brevedad por WhatsApp o email. Cualquier duda, escribinos.
         </p>
+        {manageToken && (
+          <div className="mt-4 rounded-xl bg-white/60 p-4">
+            <p className="text-sm text-ink/80">Guardá este enlace para modificar o cancelar tu turno (hasta 24 hs antes):</p>
+            <a href={`/turno/${manageToken}`} className="inline-block mt-2 text-purple-700 font-medium underline hover:text-purple-500 transition-colors">
+              Modificar o cancelar mi turno
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/turno/${manageToken}`).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 3000);
+                });
+              }}
+              className="block mx-auto mt-2 px-5 py-1.5 rounded-full border-2 border-purple-700 text-purple-700 text-sm font-medium hover:bg-lilac-100 transition-colors"
+            >
+              {copied ? "¡Copiado!" : "Copiar enlace"}
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -140,6 +173,7 @@ export default function BookingFlow({ services, policy }: { services: Service[];
             setTime(null);
             setStatus("idle");
             setErrorMsg("");
+            setManageToken(null);
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             document.getElementById("turnos")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
           }}

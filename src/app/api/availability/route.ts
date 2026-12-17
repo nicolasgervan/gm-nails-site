@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { computeSlots, isDateBookable, TIMEZONE, zonedDateTime, type WeeklyRow, type ExceptionRow } from "@/lib/availability";
 import { getNumberSetting } from "@/lib/settings";
+import { isValidManageToken } from "@/lib/manage";
 import { TZDate } from "@date-fns/tz";
 import { addDays, format } from "date-fns";
 
@@ -10,6 +11,7 @@ const querySchema = z.object({
   serviceId: z.coerce.number().int().positive(),
   month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  manageToken: z.string().optional(),
 });
 
 function localDateStr(d: Date | string): string {
@@ -39,10 +41,17 @@ async function loadData(serviceId: number) {
   };
 }
 
-async function busyInRange(from: Date, to: Date) {
-  const rows = await sql`
-    SELECT starts_at, ends_at FROM appointments
-    WHERE status IN ('pending','confirmed') AND starts_at < ${to} AND ends_at > ${from}`;
+async function busyInRange(from: Date, to: Date, manageToken?: string) {
+  // Con token válido se excluye el turno propio para que no aparezca como ocupado al reprogramar;
+  // si el token no existe, IS DISTINCT FROM no excluye nada y el comportamiento es el mismo
+  const rows = manageToken
+    ? await sql`
+        SELECT starts_at, ends_at FROM appointments
+        WHERE status IN ('pending','confirmed') AND starts_at < ${to} AND ends_at > ${from}
+          AND manage_token IS DISTINCT FROM ${manageToken}`
+    : await sql`
+        SELECT starts_at, ends_at FROM appointments
+        WHERE status IN ('pending','confirmed') AND starts_at < ${to} AND ends_at > ${from}`;
   return rows as unknown as { starts_at: Date; ends_at: Date }[];
 }
 
@@ -52,6 +61,7 @@ export async function GET(req: NextRequest) {
   if (!parsed.success || (!parsed.data.month && !parsed.data.date)) {
     return NextResponse.json({ error: "Parámetros inválidos" }, { status: 400 });
   }
+  const manageToken = parsed.data.manageToken && isValidManageToken(parsed.data.manageToken) ? parsed.data.manageToken : undefined;
   const data = await loadData(parsed.data.serviceId);
   if (!data) return NextResponse.json({ error: "Servicio no encontrado" }, { status: 404 });
 
@@ -61,7 +71,7 @@ export async function GET(req: NextRequest) {
   if (parsed.data.date) {
     const from = zonedDateTime(parsed.data.date);
     const to = addDays(from, 1);
-    const busy = await busyInRange(from, to);
+    const busy = await busyInRange(from, to, manageToken);
     const slots = computeSlots({
       date: parsed.data.date,
       durationMin: data.durationMin,
@@ -81,7 +91,7 @@ export async function GET(req: NextRequest) {
   const first = zonedDateTime(`${month}-01`);
   const daysInMonth = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   const rangeEnd = addDays(first, daysInMonth);
-  const busy = await busyInRange(first, rangeEnd);
+  const busy = await busyInRange(first, rangeEnd, manageToken);
 
   const result: Record<string, number> = {};
   for (let d = 0; d < daysInMonth; d++) {

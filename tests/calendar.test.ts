@@ -55,6 +55,13 @@ describe("buildEventBody", () => {
     });
   });
 
+  it("incluye Modificar o cancelar solo si viene manageUrl", () => {
+    const sinUrl = buildEventBody(sample) as Record<string, any>;
+    expect(sinUrl.description).not.toContain("Modificar o cancelar");
+    const conUrl = buildEventBody({ ...sample, manageUrl: "https://gm-nails-site.vercel.app/turno/abc123" }) as Record<string, any>;
+    expect(conUrl.description).toContain("Modificar o cancelar: https://gm-nails-site.vercel.app/turno/abc123");
+  });
+
   it("incluye Notas solo si hay notas", () => {
     const sinNotas = buildEventBody(sample) as Record<string, any>;
     expect(sinNotas.description).not.toContain("Notas:");

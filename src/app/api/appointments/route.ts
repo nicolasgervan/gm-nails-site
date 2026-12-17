@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { sql } from "@/lib/db";
 import { appointmentSchema } from "@/lib/validation";
-import { computeSlots, TIMEZONE, zonedDateTime, type WeeklyRow, type ExceptionRow } from "@/lib/availability";
-import { getNumberSetting, getContactSettings } from "@/lib/settings";
+import { getContactSettings } from "@/lib/settings";
 import { sendEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/ratelimit";
-import { TZDate } from "@date-fns/tz";
+import { resolveSlot } from "@/lib/booking";
+import { siteBaseUrl } from "@/lib/site";
 import { formatDateEs, formatTimeEs } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
@@ -39,30 +39,7 @@ export async function POST(req: NextRequest) {
   const service = svcRows[0];
 
   // Revalidar disponibilidad en el servidor: el horario debe ser un slot real y libre
-  const [weekly, exceptions, minNotice] = await Promise.all([
-    sql`SELECT weekday, start_time, end_time FROM weekly_availability`,
-    sql`SELECT date, start_time, end_time, type FROM availability_exceptions WHERE date = ${input.date}`,
-    getNumberSetting("min_notice_hours", 0),
-  ]);
-  const dayStart = zonedDateTime(input.date);
-  const busy = await sql`
-    SELECT starts_at, ends_at FROM appointments
-    WHERE status IN ('pending','confirmed')
-      AND starts_at < ${new Date(dayStart.getTime() + 86400000)} AND ends_at > ${dayStart}`;
-  const slots = computeSlots({
-    date: input.date,
-    durationMin: service.duration_min,
-    weekly: weekly as unknown as WeeklyRow[],
-    exceptions: exceptions as unknown as ExceptionRow[],
-    busy: busy as unknown as { starts_at: Date; ends_at: Date }[],
-    now: new Date(),
-    minNoticeHours: minNotice,
-  });
-  const wanted = slots.find(
-    (s) =>
-      new TZDate(s.start, TIMEZONE).getHours() === Number(input.time.slice(0, 2)) &&
-      new TZDate(s.start, TIMEZONE).getMinutes() === Number(input.time.slice(3, 5)),
-  );
+  const wanted = await resolveSlot({ durationMin: service.duration_min, date: input.date, time: input.time });
   if (!wanted) {
     return NextResponse.json(
       { error: "Ese horario no está disponible. Elegí otro, por favor." },
@@ -75,7 +52,7 @@ export async function POST(req: NextRequest) {
     const rows = await sql`
       INSERT INTO appointments (service_id, starts_at, ends_at, customer_name, customer_phone, customer_email, notes)
       VALUES (${service.id}, ${wanted.start}, ${wanted.end}, ${input.customerName}, ${input.customerPhone}, ${input.customerEmail}, ${input.notes})
-      RETURNING id`;
+      RETURNING id, manage_token`;
     inserted = rows[0];
   } catch (err) {
     const pgErr = err as { code?: string };
@@ -104,7 +81,8 @@ export async function POST(req: NextRequest) {
         title: "¡Gracias por tu reserva!",
         body: `<p>Hola ${input.customerName},</p>
           <p>Recibimos tu solicitud de turno para <strong>${service.name}</strong> el <strong>${fechaLinda}</strong> a las <strong>${horaLinda} hs</strong>.</p>
-          <p>Tu turno está <strong>pendiente de confirmación</strong>: te vamos a escribir a la brevedad para confirmarlo.</p>`,
+          <p>Tu turno está <strong>pendiente de confirmación</strong>: te vamos a escribir a la brevedad para confirmarlo.</p>
+          <p>Para modificar o cancelar tu turno (hasta 24 hs antes): <a href="${siteBaseUrl()}/turno/${inserted.manage_token}">${siteBaseUrl()}/turno/${inserted.manage_token}</a></p>`,
       });
     } catch (e) {
       console.error("Error email clienta", e);
@@ -124,5 +102,5 @@ export async function POST(req: NextRequest) {
     }
   });
 
-  return NextResponse.json({ ok: true, id: inserted.id }, { status: 201 });
+  return NextResponse.json({ ok: true, id: inserted.id, manageToken: inserted.manage_token }, { status: 201 });
 }

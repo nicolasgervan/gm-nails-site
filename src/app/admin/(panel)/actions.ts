@@ -9,6 +9,7 @@ import { saveImage, validateImage } from "@/lib/storage";
 import { serviceSchema, testimonialSchema } from "@/lib/validation";
 import { formatDateEs, formatTimeEs } from "@/lib/format";
 import { calendarEnabled, createCalendarEvent, deleteCalendarEvent } from "@/lib/calendar";
+import { siteBaseUrl } from "@/lib/site";
 
 
 // ---------- Turnos ----------
@@ -29,9 +30,10 @@ export async function updateAppointmentStatus(formData: FormData) {
 
   const rows = await sql`
     UPDATE appointments
-    SET status = ${conf.status}, rejection_reason = ${action === "reject" && reason ? reason : null}, updated_at = now()
+    SET status = ${conf.status}, rejection_reason = ${action === "reject" && reason ? reason : null},
+        cancelled_by = ${action === "cancel" ? "admin" : null}, updated_at = now()
     WHERE id = ${id}
-    RETURNING id, customer_name, customer_email, customer_phone, notes, starts_at, ends_at, service_id, google_event_id`;
+    RETURNING id, customer_name, customer_email, customer_phone, notes, starts_at, ends_at, service_id, google_event_id, manage_token`;
   if (!rows.length) return void console.warn("Turno no encontrado");
   const appt = rows[0];
   const svc = await sql`SELECT name FROM services WHERE id = ${appt.service_id}`;
@@ -42,6 +44,7 @@ export async function updateAppointmentStatus(formData: FormData) {
   let bodyHtml = `<p>Hola ${appt.customer_name},</p>`;
   if (action === "confirm") {
     bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> quedó <strong>confirmado</strong>. ¡Te esperamos!</p>`;
+    bodyHtml += `<p>Para modificar o cancelar tu turno (hasta 24 hs antes): <a href="${siteBaseUrl()}/turno/${appt.manage_token}">${siteBaseUrl()}/turno/${appt.manage_token}</a></p>`;
   } else {
     bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> fue <strong>${conf.verb}</strong>.</p>`;
     if (reason) bodyHtml += `<p>Motivo: ${reason}</p>`;
@@ -71,6 +74,7 @@ export async function updateAppointmentStatus(formData: FormData) {
           notes: appt.notes ?? "",
           startsAt: appt.starts_at,
           endsAt: appt.ends_at,
+          manageUrl: `${siteBaseUrl()}/turno/${appt.manage_token}`,
         });
         if (eventId) await sql`UPDATE appointments SET google_event_id = ${eventId} WHERE id = ${appt.id}`;
       } catch (e) {

@@ -52,6 +52,16 @@ Pasos (una sola vez):
    (junto con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`). Opcionalmente
    `GOOGLE_CALENDAR_ID` para usar un calendario distinto del principal.
 
+## Gestión del turno por la clienta
+
+Cada turno tiene un enlace personal secreto (`/turno/<token>` de 64 hex, sin login) que se
+muestra al finalizar la reserva y se envía en los emails de solicitud y confirmación. Desde
+ese enlace la clienta puede cancelar o reprogramar su turno hasta `manage_cutoff_hours`
+horas antes (setting en la base, 24 por defecto). Al reprogramar un turno confirmado, el
+turno vuelve a quedar **pendiente de confirmación** y el evento viejo de Google Calendar se
+elimina; al confirmarlo de nuevo desde el panel se crea el evento nuevo. Los tokens no se
+indexan (robots) y los enlaces no vencen, pero la acción exige el plazo.
+
 ## Deploy (Vercel)
 
 1. Crear base Postgres gestionada (Supabase o Neon) y copiar la `DATABASE_URL`.
