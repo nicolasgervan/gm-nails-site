@@ -48,6 +48,7 @@ export default async function ContenidoPage() {
             </label>
             <input id="about_photo" name="about_photo" type="file" accept="image/jpeg,image/png,image/webp"
               className="w-full text-sm" />
+            <p className="text-xs text-ink/70 mt-1">jpeg, png o webp, hasta 4 MB. Si tu foto pesa más, achicala antes de subirla.</p>
           </div>
           <div className="sm:col-span-2">
             <button className="px-5 py-2 rounded-full bg-purple-700 text-white">Guardar datos</button>
@@ -74,7 +75,7 @@ export default async function ContenidoPage() {
         </ul>
         <form action={addGalleryImage} className="flex flex-wrap gap-2 items-end text-sm">
           <div>
-            <label htmlFor="gal-img" className="block text-xs text-ink/70 mb-1">Imagen (jpeg, png o webp, hasta 5 MB)</label>
+            <label htmlFor="gal-img" className="block text-xs text-ink/70 mb-1">Imagen (jpeg, png o webp, hasta 4 MB). Si tu foto pesa más, achicala antes de subirla.</label>
             <input id="gal-img" type="file" name="image" required accept="image/jpeg,image/png,image/webp" />
           </div>
           <div>

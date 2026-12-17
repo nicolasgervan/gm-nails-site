@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
 export function validateImage(file: File): string | null {
   if (!ALLOWED.includes(file.type)) return "Formato inválido: usá jpeg, png o webp";
-  if (file.size > MAX_BYTES) return "La imagen supera los 5 MB";
+  if (file.size > MAX_BYTES) return "La imagen supera los 4 MB";
   return null;
 }
 
