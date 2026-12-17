@@ -8,6 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { saveImage, validateImage } from "@/lib/storage";
 import { serviceSchema, testimonialSchema } from "@/lib/validation";
 import { formatDateEs, formatTimeEs } from "@/lib/format";
+import { calendarEnabled, createCalendarEvent, deleteCalendarEvent } from "@/lib/calendar";
 
 
 // ---------- Turnos ----------
@@ -30,7 +31,7 @@ export async function updateAppointmentStatus(formData: FormData) {
     UPDATE appointments
     SET status = ${conf.status}, rejection_reason = ${action === "reject" && reason ? reason : null}, updated_at = now()
     WHERE id = ${id}
-    RETURNING customer_name, customer_email, starts_at, service_id`;
+    RETURNING id, customer_name, customer_email, customer_phone, notes, starts_at, ends_at, service_id, google_event_id`;
   if (!rows.length) return void console.warn("Turno no encontrado");
   const appt = rows[0];
   const svc = await sql`SELECT name FROM services WHERE id = ${appt.service_id}`;
@@ -59,6 +60,29 @@ export async function updateAppointmentStatus(formData: FormData) {
       });
     } catch (e) {
       console.error("Error email estado turno", e);
+    }
+    if (action === "confirm" && !appt.google_event_id && calendarEnabled()) {
+      try {
+        const eventId = await createCalendarEvent({
+          serviceName,
+          customerName: appt.customer_name,
+          customerPhone: appt.customer_phone,
+          customerEmail: appt.customer_email,
+          notes: appt.notes ?? "",
+          startsAt: appt.starts_at,
+          endsAt: appt.ends_at,
+        });
+        if (eventId) await sql`UPDATE appointments SET google_event_id = ${eventId} WHERE id = ${appt.id}`;
+      } catch (e) {
+        console.error("Error Google Calendar", e);
+      }
+    } else if ((action === "reject" || action === "cancel") && appt.google_event_id) {
+      try {
+        await deleteCalendarEvent(appt.google_event_id);
+        await sql`UPDATE appointments SET google_event_id = NULL WHERE id = ${appt.id}`;
+      } catch (e) {
+        console.error("Error Google Calendar", e);
+      }
     }
   });
 

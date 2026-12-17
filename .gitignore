@@ -9,3 +9,5 @@ public/uploads/
 tsconfig.tsbuildinfo
 next-env.d.ts
 .neon
+.vercel
+.env*

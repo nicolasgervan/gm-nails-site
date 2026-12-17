@@ -1,9 +1,16 @@
 import { Resend } from "resend";
 
+function emailAssetsBase(): string {
+  const url = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!url || url.includes("localhost") || url.includes("127.0.0.1")) return "https://gm-nails-site.vercel.app";
+  return url.replace(/\/+$/, "");
+}
+
 function brandHtml(title: string, body: string): string {
   return `<!doctype html><html><body style="margin:0;padding:0;background:#F8F5FC;font-family:Georgia,serif;">
   <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
     <div style="text-align:center;padding:16px 0;border-bottom:1px solid #C9A878;">
+      <img src="${emailAssetsBase()}/logo-email.png" width="72" height="72" alt="GM Nails Studio" style="display:block;margin:0 auto 8px;border-radius:50%;border:0;" />
       <span style="font-size:28px;color:#5E4690;">GM</span>
       <span style="font-size:18px;color:#5FB3AC;font-style:italic;"> Nails Studio</span>
     </div>

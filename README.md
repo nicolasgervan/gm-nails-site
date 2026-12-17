@@ -31,6 +31,27 @@ generar un hash bcrypt con
 - `npm run db:migrate` — aplica migraciones de `db/migrations` (versionadas, idempotentes)
 - `npm run db:seed` — seed idempotente: servicios, horario semanal, settings, testimonios de ejemplo
 
+## Google Calendar (opcional)
+
+Los turnos confirmados en el panel se espejan en el Google Calendar de la dueña y la
+clienta recibe la invitación y recordatorios desde Google. Sin las variables de entorno
+de Google, todo es no-op y la app funciona igual que antes.
+
+Pasos (una sola vez):
+
+1. Crear un proyecto en [Google Cloud](https://console.cloud.google.com/) y habilitar
+   la **Google Calendar API**.
+2. Configurar la pantalla de consentimiento OAuth tipo **Externo** y **publicarla**
+   (estado "En producción"): si queda en "Testing" el refresh token vence a los 7 días.
+   Google mostrará un aviso de "app no verificada" que se acepta una sola vez.
+3. Crear una credencial OAuth tipo **App de escritorio** y copiar client ID y secret.
+4. Cargar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env.local`.
+5. Correr `npm run google:auth`, abrir la URL que imprime, aceptar los permisos y copiar
+   el refresh token que aparece en la terminal.
+6. Guardar `GOOGLE_REFRESH_TOKEN` en `.env.local` y en las variables de entorno de Vercel
+   (junto con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`). Opcionalmente
+   `GOOGLE_CALENDAR_ID` para usar un calendario distinto del principal.
+
 ## Deploy (Vercel)
 
 1. Crear base Postgres gestionada (Supabase o Neon) y copiar la `DATABASE_URL`.

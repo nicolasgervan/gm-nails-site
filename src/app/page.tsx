@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import BookingFlow from "@/components/BookingFlow";
 import Gallery from "@/components/Gallery";
@@ -242,6 +243,14 @@ export default async function Home() {
         <p className="max-w-xl mx-auto text-lilac-100/75">
           Política de tolerancia: {settings.tolerance_policy}
         </p>
+        <div className="flex justify-center gap-6 mt-4">
+          <Link href="/privacidad" className="hover:text-gold transition-colors">
+            Política de privacidad
+          </Link>
+          <Link href="/terminos" className="hover:text-gold transition-colors">
+            Términos y condiciones
+          </Link>
+        </div>
         <p className="mt-4 text-lilac-100/60">© {new Date().getFullYear()} GM Nails Studio · Tandil, Buenos Aires</p>
       </footer>
     </>
