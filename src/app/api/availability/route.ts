@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { computeSlots, isDateBookable, TIMEZONE, type WeeklyRow, type ExceptionRow } from "@/lib/availability";
+import { computeSlots, isDateBookable, TIMEZONE, zonedDateTime, type WeeklyRow, type ExceptionRow } from "@/lib/availability";
 import { getNumberSetting } from "@/lib/settings";
 import { TZDate } from "@date-fns/tz";
 import { addDays, format } from "date-fns";
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
   const todayLocal = format(new TZDate(now, TIMEZONE), "yyyy-MM-dd");
 
   if (parsed.data.date) {
-    const from = new TZDate(`${parsed.data.date}T00:00:00`, TIMEZONE);
+    const from = zonedDateTime(parsed.data.date);
     const to = addDays(from, 1);
     const busy = await busyInRange(from, to);
     const slots = computeSlots({
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
 
   // Modo mes: mapa fecha -> cantidad de slots
   const month = parsed.data.month!;
-  const first = new TZDate(`${month}-01T00:00:00`, TIMEZONE);
+  const first = zonedDateTime(`${month}-01`);
   const daysInMonth = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   const rangeEnd = addDays(first, daysInMonth);
   const busy = await busyInRange(first, rangeEnd);

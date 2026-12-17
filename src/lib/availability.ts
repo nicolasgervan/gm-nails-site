@@ -3,6 +3,14 @@ import { addMinutes } from "date-fns";
 
 export const TIMEZONE = "America/Argentina/Buenos_Aires";
 
+// Construye un TZDate por componentes: nunca con strings ISO, que TZDate interpreta
+// en la zona del servidor (bug en producción donde el servidor está en UTC)
+export function zonedDateTime(dateStr: string, time = "00:00"): TZDate {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  return new TZDate(y, m - 1, d, hh, mm, 0, TIMEZONE);
+}
+
 export type Window = { start: string; end: string };
 export type WeeklyRow = { weekday: number; start_time: string; end_time: string };
 export type ExceptionRow = {
@@ -44,7 +52,7 @@ export function windowsForDate(
   weekly: WeeklyRow[],
   exceptions: ExceptionRow[],
 ): Window[] {
-  const day = new TZDate(`${dateStr}T12:00:00`, TIMEZONE);
+  const day = zonedDateTime(dateStr, "12:00");
   const weekday = day.getDay();
   let windows: Window[] = weekly
     .filter((w) => w.weekday === weekday)
@@ -88,8 +96,8 @@ export function computeSlots(opts: {
 
   const slots: { start: Date; end: Date }[] = [];
   for (const w of windows) {
-    let cursor = new TZDate(`${date}T${w.start}:00`, TIMEZONE);
-    const windowEnd = new TZDate(`${date}T${w.end}:00`, TIMEZONE);
+    let cursor = zonedDateTime(date, w.start);
+    const windowEnd = zonedDateTime(date, w.end);
     while (addMinutes(cursor, durationMin).getTime() <= windowEnd.getTime()) {
       const start = new Date(cursor.getTime());
       const end = addMinutes(start, durationMin);

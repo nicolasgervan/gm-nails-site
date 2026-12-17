@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 import { updateAppointmentStatus } from "../actions";
 import { formatDateEs, formatTimeEs, formatARS } from "@/lib/format";
 import { TZDate } from "@date-fns/tz";
-import { TIMEZONE } from "@/lib/availability";
+import { TIMEZONE, zonedDateTime } from "@/lib/availability";
 import { addDays, format, startOfDay } from "date-fns";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +32,8 @@ export default async function TurnosPage({
   const to = sp.to ?? "";
   const view = sp.view === "calendario" ? "calendario" : "lista";
 
-  const fromTs = /^\d{4}-\d{2}-\d{2}$/.test(from) ? new TZDate(`${from}T00:00:00`, TIMEZONE) : null;
-  const toTs = /^\d{4}-\d{2}-\d{2}$/.test(to) ? addDays(new TZDate(`${to}T00:00:00`, TIMEZONE), 1) : null;
+  const fromTs = /^\d{4}-\d{2}-\d{2}$/.test(from) ? zonedDateTime(from) : null;
+  const toTs = /^\d{4}-\d{2}-\d{2}$/.test(to) ? addDays(zonedDateTime(to), 1) : null;
   const appointments = await sql`
     SELECT a.*, s.name AS service_name, s.duration_min, s.price_ars
     FROM appointments a JOIN services s ON s.id = a.service_id
@@ -45,7 +45,7 @@ export default async function TurnosPage({
 
   const nowTz = new TZDate(new Date(), TIMEZONE);
   const weekStart = sp.week
-    ? new TZDate(`${sp.week}T00:00:00`, TIMEZONE)
+    ? zonedDateTime(sp.week)
     : startOfDay(nowTz);
   const weekEnd = addDays(weekStart, 7);
   const weekAppointments = view === "calendario"

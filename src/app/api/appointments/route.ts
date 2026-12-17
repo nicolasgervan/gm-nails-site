@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { sql } from "@/lib/db";
 import { appointmentSchema } from "@/lib/validation";
-import { computeSlots, TIMEZONE, type WeeklyRow, type ExceptionRow } from "@/lib/availability";
+import { computeSlots, TIMEZONE, zonedDateTime, type WeeklyRow, type ExceptionRow } from "@/lib/availability";
 import { getNumberSetting, getContactSettings } from "@/lib/settings";
 import { sendEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/ratelimit";
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     sql`SELECT date, start_time, end_time, type FROM availability_exceptions WHERE date = ${input.date}`,
     getNumberSetting("min_notice_hours", 0),
   ]);
-  const dayStart = new TZDate(`${input.date}T00:00:00`, TIMEZONE);
+  const dayStart = zonedDateTime(input.date);
   const busy = await sql`
     SELECT starts_at, ends_at FROM appointments
     WHERE status IN ('pending','confirmed')
