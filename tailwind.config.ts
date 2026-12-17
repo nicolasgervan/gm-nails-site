@@ -22,7 +22,7 @@ const config: Config = {
         gold: "#C9A878",
       },
       fontFamily: {
-        serif: ["Georgia", "serif"],
+        serif: ["var(--font-cormorant)", "serif"],
         sans: ["var(--font-jost)", "system-ui", "sans-serif"],
         script: ["var(--font-allura)", "cursive"],
       },

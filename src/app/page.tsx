@@ -252,6 +252,14 @@ export default async function Home() {
           </Link>
         </div>
         <p className="mt-4 text-lilac-100/60">© {new Date().getFullYear()} GM Nails Studio · Tandil, Buenos Aires</p>
+        <p className="mt-2 text-lilac-100/60">
+          <a
+            href={`mailto:nico89kiev@gmail.com?subject=${encodeURIComponent("Necesito presupuesto para mi web")}`}
+            className="hover:text-gold transition-colors"
+          >
+            Desarrollado por NG
+          </a>
+        </p>
       </footer>
     </>
   );
