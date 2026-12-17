@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatARS } from "@/lib/format";
 
 type Service = {
@@ -105,14 +105,48 @@ export default function BookingFlow({ services, policy }: { services: Service[];
     }
   }
 
+  const doneRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (status !== "done") return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    doneRef.current?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+    doneRef.current?.focus({ preventScroll: true });
+  }, [status]);
+
   if (status === "done") {
+    const fecha = date
+      ? new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${date}T12:00:00`))
+      : "";
     return (
-      <div className="rounded-2xl border border-teal-300 bg-teal-300/20 p-8 text-center">
+      <div ref={doneRef} tabIndex={-1} role="status" aria-live="polite" className="outline-none rounded-2xl border border-teal-300 bg-teal-300/20 p-8 text-center">
         <p className="font-script text-4xl text-purple-700 mb-3">¡Gracias!</p>
         <p className="text-lg font-medium">Tu solicitud fue enviada.</p>
+        {service && date && time && (
+          <p className="mt-2 font-medium text-purple-700">
+            {service.name} · {fecha} · {time} hs
+          </p>
+        )}
         <p className="mt-2 text-ink/80">
           Te confirmamos a la brevedad por WhatsApp o email. Cualquier duda, escribinos.
         </p>
+        <button
+          type="button"
+          onClick={() => {
+            setService(null);
+            setDays(null);
+            setDate(null);
+            setSlots(null);
+            setTime(null);
+            setStatus("idle");
+            setErrorMsg("");
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            document.getElementById("turnos")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+          }}
+          className="mt-5 px-6 py-2 rounded-full border-2 border-purple-700 text-purple-700 font-medium hover:bg-lilac-100 transition-colors"
+        >
+          Reservar otro turno
+        </button>
       </div>
     );
   }
