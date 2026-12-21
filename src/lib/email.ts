@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { siteBaseUrl } from "./site";
 
 function brandHtml(title: string, body: string): string {
@@ -17,8 +18,46 @@ function brandHtml(title: string, body: string): string {
   </div></body></html>`;
 }
 
+// Gmail reescribe el remitente a la cuenta autenticada: EMAIL_FROM solo aporta el nombre
+// visible si su dominio no es de Google (p.ej. onboarding@resend.dev no sirve como from SMTP)
+export function smtpFrom(gmailUser: string, emailFrom?: string): string {
+  if (emailFrom) {
+    const domain = emailFrom.match(/@([^>]+)>?$/)?.[1]?.toLowerCase() ?? "";
+    if (domain === "gmail.com" || domain === "googlemail.com") return emailFrom;
+  }
+  return `GM Nails Studio <${gmailUser}>`;
+}
+
 export async function sendEmail(opts: { to: string; subject: string; title: string; body: string }) {
   const html = brandHtml(opts.title, opts.body);
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailPass = process.env.GMAIL_APP_PASSWORD;
+  if (gmailUser && gmailPass) {
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user: gmailUser, pass: gmailPass },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+    });
+    try {
+      const info = await transporter.sendMail({
+        from: smtpFrom(gmailUser, process.env.EMAIL_FROM),
+        replyTo: gmailUser,
+        to: opts.to,
+        subject: opts.subject,
+        html,
+      });
+      return { id: info.messageId };
+    } catch (err) {
+      const e = err as { message?: string; code?: string };
+      const message = e.message ?? e.code ?? "error desconocido";
+      console.error(`Error de Gmail SMTP al enviar a ${opts.to}:`, message);
+      throw new Error(`No se pudo enviar el email: ${message}`);
+    }
+  }
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.log(`[email dev] Para: ${opts.to} · Asunto: ${opts.subject}\n${html}`);

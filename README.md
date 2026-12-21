@@ -18,8 +18,16 @@ npm run logo:optimize        # genera public/logo*.webp, favicon y og-image desd
 npm run dev                  # http://localhost:3000
 ```
 
-Variables de entorno: ver `.env.example`. Sin `RESEND_API_KEY` los emails se loguean
-en la consola (modo dev). Sin `BLOB_READ_WRITE_TOKEN` las imágenes se guardan en
+Variables de entorno: ver `.env.example`.
+
+Emails: la prioridad es **Gmail SMTP > Resend > modo dev** (log en consola). Con Gmail no hace
+falta dominio propio: hay que activar la verificación en dos pasos en la cuenta de Google de la
+dueña, crear una "contraseña de aplicación" en https://myaccount.google.com/apppasswords y
+pegarla SIN espacios como `GMAIL_APP_PASSWORD` en `.env.local` y en las variables de Vercel
+(junto con `GMAIL_USER`). Ojo: Gmail tiene un límite de envíos diarios (cientos por día) y
+reescribe el remitente a la cuenta autenticada, por eso `EMAIL_FROM` solo aporta el nombre
+visible. Sin Gmail, con `RESEND_API_KEY` se usa Resend como antes. Sin ninguna de las dos,
+los emails se loguean en la consola (modo dev). Sin `BLOB_READ_WRITE_TOKEN` las imágenes se guardan en
 `public/uploads` (local). La contraseña de admin se define con `ADMIN_PASSWORD_HASH`:
 generar un hash bcrypt con
 `node -e "console.log(require('bcryptjs').hashSync('TU_PASSWORD',10))"`.
