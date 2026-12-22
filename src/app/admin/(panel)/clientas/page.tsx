@@ -46,6 +46,9 @@ export default async function ClientasPage({
           <input id="q" name="q" defaultValue={q} className="w-full rounded-lg border border-lilac-300 px-2 py-1.5" />
         </div>
         <button type="submit" className="px-4 py-1.5 rounded-full bg-purple-700 text-white">Buscar</button>
+        {q && (
+          <Link href="/admin/clientas" className="px-4 py-1.5 rounded-full border border-lilac-300 text-ink hover:bg-lilac-100">Limpiar</Link>
+        )}
       </form>
 
       {customers.length === 0 && <p className="text-ink/70">No hay clientas{q ? " con esa búsqueda" : " cargadas todavía"}.</p>}

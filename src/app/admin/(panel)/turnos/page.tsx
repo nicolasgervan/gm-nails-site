@@ -63,10 +63,12 @@ export default async function TurnosPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-serif text-2xl text-purple-700 font-semibold">Turnos</h1>
-        <div className="ml-auto flex gap-2 text-sm">
-          <a href="/admin/turnos/nuevo" className="px-3 py-1.5 rounded-full bg-purple-700 text-white">Nuevo turno</a>
-          <a href={`/admin/turnos?status=${status}`} className={`px-3 py-1.5 rounded-full border ${view === "lista" ? "bg-purple-700 text-white border-purple-700" : "border-lilac-300"}`}>Lista</a>
-          <a href="/admin/turnos?view=calendario" className={`px-3 py-1.5 rounded-full border ${view === "calendario" ? "bg-purple-700 text-white border-purple-700" : "border-lilac-300"}`}>Calendario</a>
+        <div className="ml-auto flex flex-wrap items-center gap-4 text-sm">
+          <div role="group" aria-label="Vista de turnos" className="inline-flex rounded-full border border-lilac-300 bg-white p-0.5">
+            <a href={`/admin/turnos?status=${status}`} aria-current={view === "lista" ? "page" : undefined} className={`px-3 py-1 rounded-full ${view === "lista" ? "bg-purple-700 text-white" : "text-ink hover:bg-lilac-100"}`}>Lista</a>
+            <a href="/admin/turnos?view=calendario" aria-current={view === "calendario" ? "page" : undefined} className={`px-3 py-1 rounded-full ${view === "calendario" ? "bg-purple-700 text-white" : "text-ink hover:bg-lilac-100"}`}>Calendario</a>
+          </div>
+          <a href="/admin/turnos/nuevo" className="px-4 py-1.5 rounded-full bg-teal-500 text-ink font-medium hover:opacity-90">+ Nuevo turno</a>
         </div>
       </div>
 

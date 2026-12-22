@@ -82,8 +82,14 @@ export default function NuevoTurnoForm({
             ) : (
               <div>
                 <label htmlFor="nt-q" className="block text-xs text-ink/70 mb-1">Buscar por nombre, teléfono, email o Instagram</label>
-                <input id="nt-q" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
-                  className="w-full max-w-md rounded-lg border border-lilac-300 px-2 py-1.5" />
+                <div className="flex items-center gap-2 max-w-md">
+                  <input id="nt-q" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
+                    className="w-full rounded-lg border border-lilac-300 px-2 py-1.5" />
+                  {query && (
+                    <button type="button" aria-label="Limpiar búsqueda" onClick={() => { setQuery(""); setResults([]); }}
+                      className="shrink-0 px-3 py-1 rounded-full border border-lilac-300 text-xs hover:bg-lilac-100">Limpiar</button>
+                  )}
+                </div>
                 {results.length > 0 && (
                   <ul className="mt-1 max-w-md rounded-lg border border-lilac-300 bg-white divide-y divide-lilac-100">
                     {results.map((r) => (
@@ -97,7 +103,7 @@ export default function NuevoTurnoForm({
                   </ul>
                 )}
                 <button type="button" onClick={() => { setMode("new"); setCustomer(null); }}
-                  className="mt-2 px-3 py-1 rounded-full border border-purple-700 text-purple-700 text-xs">Cargar clienta nueva</button>
+                  className="block mt-3 px-3 py-1 rounded-full border border-purple-700 text-purple-700 text-xs">Cargar clienta nueva</button>
               </div>
             )}
           </div>
