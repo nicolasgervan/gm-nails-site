@@ -5,10 +5,8 @@ import { siteBaseUrl } from "./site";
 function brandHtml(title: string, body: string): string {
   return `<!doctype html><html><body style="margin:0;padding:0;background:#F8F5FC;font-family:Georgia,serif;">
   <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
-    <div style="text-align:center;padding:16px 0;border-bottom:1px solid #C9A878;">
-      <img src="${siteBaseUrl()}/logo-email.png" width="72" height="72" alt="GM Nails Studio" style="display:block;margin:0 auto 8px;border-radius:50%;border:0;" />
-      <span style="font-size:28px;color:#5E4690;">GM</span>
-      <span style="font-size:18px;color:#5FB3AC;font-style:italic;"> Nails Studio</span>
+    <div style="text-align:center;padding:20px 0;border-bottom:1px solid #C9A878;">
+      <img src="${siteBaseUrl()}/logo-email.png" width="160" height="160" alt="GM Nails Studio" style="display:block;margin:0 auto;border-radius:50%;border:0;" />
     </div>
     <h1 style="color:#2A1F3D;font-size:22px;">${title}</h1>
     <div style="color:#2A1F3D;font-size:15px;line-height:1.6;">${body}</div>

@@ -46,7 +46,8 @@ describe("sendEmail brandHtml", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
     const html = await captureHtml();
     expect(html).toContain("https://gm-nails-site.vercel.app/logo-email.png");
-    expect(html).toContain('width="72"');
+    expect(html).toContain('width="160"');
+    expect(html).toContain('height="160"');
     expect(html).toContain('alt="GM Nails Studio"');
   });
 
@@ -56,10 +57,13 @@ describe("sendEmail brandHtml", () => {
     expect(html).toContain("https://ejemplo.com/logo-email.png");
   });
 
-  it("mantiene el texto GM Nails Studio como respaldo", async () => {
+  it("la cabecera ya no tiene el título en span y el footer sigue intacto", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
     const html = await captureHtml();
-    expect(html).toContain("Nails Studio</span>");
+    expect(html).not.toContain("font-style:italic");
+    expect(html).toContain("/logo-email.png");
+    expect(html).toContain('alt="GM Nails Studio"');
+    expect(html).toContain("GM Nails Studio · Las Heras 970");
   });
 });
 

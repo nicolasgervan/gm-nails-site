@@ -24,7 +24,7 @@ await circular(src, 800).png({ compressionLevel: 9 }).toFile("public/logo.png");
 // Logo chico para navbar/footer
 await circular(src, 192).webp({ quality: 85 }).toFile("public/logo-sm.webp");
 // Logo para el encabezado de los emails
-await circular(src, 144).png({ palette: true, quality: 90, compressionLevel: 9 }).toFile("public/logo-email.png");
+await circular(src, 320).png({ palette: true, quality: 90, compressionLevel: 9 }).toFile("public/logo-email.png");
 // Favicon
 await sharp(src).resize(64, 64).png().toFile("public/icon.png");
 await sharp(src).resize(180, 180).png().toFile("public/apple-icon.png");
