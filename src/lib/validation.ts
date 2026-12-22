@@ -11,7 +11,7 @@ export const appointmentSchema = z.object({
   customerEmail: z.string().trim().email("Ingresá un email válido").max(150),
   notes: z.string().trim().max(500).optional().default(""),
   acceptPolicy: z.literal(true, { errorMap: () => ({ message: "Tenés que aceptar la política de tolerancia" }) }),
-  website: z.string().max(0).optional().or(z.literal("")),
+  website: z.string().max(500).optional().default(""),
 });
 
 export const loginSchema = z.object({

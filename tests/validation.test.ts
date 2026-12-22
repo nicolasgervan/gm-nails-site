@@ -42,9 +42,12 @@ describe("appointmentSchema", () => {
     expect(appointmentSchema.safeParse({ ...valid, notes: "x".repeat(501) }).success).toBe(false);
   });
 
-  it("acepta honeypot vacío y lo valida como string vacío cuando viene relleno", () => {
-    expect(appointmentSchema.safeParse(valid).success).toBe(true);
-    const r = appointmentSchema.safeParse({ ...valid, website: "spam-bot" });
-    expect(r.success).toBe(false);
+  it("deja pasar el honeypot relleno para que la ruta lo detecte y simule éxito", () => {
+    const empty = appointmentSchema.safeParse(valid);
+    expect(empty.success && empty.data.website).toBe("");
+    const filled = appointmentSchema.safeParse({ ...valid, website: "spam-bot" });
+    expect(filled.success && filled.data.website).toBe("spam-bot");
+    const omitted = appointmentSchema.safeParse({ ...valid, website: undefined });
+    expect(omitted.success && omitted.data.website).toBe("");
   });
 });
