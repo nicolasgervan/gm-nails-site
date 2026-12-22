@@ -63,9 +63,6 @@ export default async function Home() {
             <h1 className="font-serif text-3xl sm:text-4xl text-ink mt-3 font-semibold">GM Nails Studio - Tandil</h1>
             <div className="gold-rule my-5" aria-hidden="true" />
             <p className="text-lg text-ink/80 italic">Uñas que inspiran, detalles que enamoran.</p>
-            {cashDiscount > 0 && (
-              <p className="mt-2 text-sm text-purple-700/80">{cashDiscount}% de descuento abonando en efectivo</p>
-            )}
             <a
               href="#turnos"
               className="inline-block mt-8 px-8 py-3 rounded-full bg-purple-700 text-white font-medium hover:bg-purple-500 active:bg-purple-500 md:transition-colors select-none [-webkit-touch-callout:none] transform-gpu isolate"
