@@ -5,17 +5,19 @@ import BookingFlow from "@/components/BookingFlow";
 import MyAppointmentBanner from "@/components/MyAppointmentBanner";
 import Gallery from "@/components/Gallery";
 import { sql } from "@/lib/db";
-import { getContactSettings } from "@/lib/settings";
+import { getContactSettings, getNumberSetting } from "@/lib/settings";
 import { formatARS } from "@/lib/format";
+import { cashPrice } from "@/lib/pricing";
 
 export const revalidate = 60;
 
 export default async function Home() {
-  const [services, testimonials, gallery, settings] = await Promise.all([
+  const [services, testimonials, gallery, settings, cashDiscount] = await Promise.all([
     sql`SELECT id, name, description, duration_min, price_ars FROM services WHERE active ORDER BY sort_order, id`,
     sql`SELECT id, author, text, rating FROM testimonials WHERE active ORDER BY id`,
     sql`SELECT id, image_url, caption FROM gallery_images ORDER BY sort_order, id`,
     getContactSettings(),
+    getNumberSetting("cash_discount_percent", 20),
   ]);
 
   const jsonLd = {
@@ -61,6 +63,9 @@ export default async function Home() {
             <h1 className="font-serif text-3xl sm:text-4xl text-ink mt-3 font-semibold">GM Nails Studio - Tandil</h1>
             <div className="gold-rule my-5" aria-hidden="true" />
             <p className="text-lg text-ink/80 italic">Uñas que inspiran, detalles que enamoran.</p>
+            {cashDiscount > 0 && (
+              <p className="mt-2 text-sm text-purple-700/80">{cashDiscount}% de descuento abonando en efectivo</p>
+            )}
             <a
               href="#turnos"
               className="inline-block mt-8 px-8 py-3 rounded-full bg-purple-700 text-white font-medium hover:bg-purple-500 active:bg-purple-500 md:transition-colors select-none [-webkit-touch-callout:none] transform-gpu isolate"
@@ -103,14 +108,28 @@ export default async function Home() {
           <div className="max-w-4xl mx-auto relative">
             <h2 className="font-serif text-3xl text-purple-700 font-semibold text-center">Servicios</h2>
             <div className="gold-rule my-5" aria-hidden="true" />
+            {cashDiscount > 0 && (
+              <p className="text-center">
+                <span className="inline-block rounded-full bg-teal-300/30 text-purple-700 text-sm font-medium px-4 py-1">
+                  {cashDiscount}% de descuento abonando en efectivo
+                </span>
+              </p>
+            )}
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
               {services.map((s) => (
                 <article key={s.id} className="rounded-2xl bg-white border border-lilac-100 p-5 flex flex-col">
                   <h3 className="font-serif text-xl text-ink font-semibold">{s.name}</h3>
                   <p className="text-sm text-ink/75 mt-2 flex-1">{s.description}</p>
-                  <div className="mt-4 pt-3 border-t border-gold/50 flex justify-between text-sm">
+                  <div className="mt-4 pt-3 border-t border-gold/50 flex justify-between items-baseline gap-2 text-sm">
                     <span className="text-ink/70">{s.duration_min} min</span>
-                    <span className="font-medium text-purple-700">{formatARS(s.price_ars)}</span>
+                    <span className="text-right">
+                      <span className="font-medium text-purple-700">{formatARS(s.price_ars)}</span>
+                      {cashDiscount > 0 && cashPrice(s.price_ars, cashDiscount) !== null && (
+                        <span className="block text-xs text-teal-600 font-medium">
+                          {formatARS(cashPrice(s.price_ars, cashDiscount))} en efectivo
+                        </span>
+                      )}
+                    </span>
                   </div>
                 </article>
               ))}
@@ -128,7 +147,7 @@ export default async function Home() {
               Elegí el servicio, el día y el horario que te quede mejor. Tu solicitud queda pendiente
               hasta que la confirmemos.
             </p>
-            <BookingFlow services={services as never} policy={settings.tolerance_policy} />
+            <BookingFlow services={services as never} policy={settings.tolerance_policy} cashDiscountPercent={cashDiscount} />
           </div>
         </section>
 

@@ -70,6 +70,14 @@ turno vuelve a quedar **pendiente de confirmación** y el evento viejo de Google
 elimina; al confirmarlo de nuevo desde el panel se crea el evento nuevo. Los tokens no se
 indexan (robots) y los enlaces no vencen, pero la acción exige el plazo.
 
+## Descuento por pago en efectivo
+
+El ajuste `cash_discount_percent` (entero 0–90, por defecto 20 si no existe la fila) controla el
+descuento que se muestra en el hero, la sección de servicios, el flujo de reserva y los mails de
+solicitud y confirmación. Se edita desde el panel en **Admin → Contenido → Descuento por pago en
+efectivo (%)**; con **0** se desactiva todo lo relacionado a la promo. Los precios en efectivo se
+calculan redondeando a centenas (`src/lib/pricing.ts`).
+
 ## Deploy (Vercel)
 
 1. Crear base Postgres gestionada (Supabase o Neon) y copiar la `DATABASE_URL`.

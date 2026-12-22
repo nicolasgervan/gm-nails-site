@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { getContactSettings, getSetting } from "@/lib/settings";
+import { getContactSettings, getSetting, getNumberSetting } from "@/lib/settings";
 import {
   saveSettings, addGalleryImage, deleteGalleryImage, moveGalleryImage,
   saveTestimonial, deleteTestimonial,
@@ -8,12 +8,13 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function ContenidoPage() {
-  const [settings, gallery, testimonials, minNotice, maxDays] = await Promise.all([
+  const [settings, gallery, testimonials, minNotice, maxDays, cashDiscount] = await Promise.all([
     getContactSettings(),
     sql`SELECT * FROM gallery_images ORDER BY sort_order, id`,
     sql`SELECT * FROM testimonials ORDER BY id`,
     getSetting("min_notice_hours", 0),
     getSetting("max_days_ahead", 60),
+    getNumberSetting("cash_discount_percent", 20),
   ]);
 
   return (
@@ -32,6 +33,12 @@ export default async function ContenidoPage() {
           <Field label="URL de Instagram" name="instagram_url" defaultValue={settings.instagram_url} />
           <Field label="Anticipación mínima (horas)" name="min_notice_hours" type="number" defaultValue={String(minNotice)} />
           <Field label="Máximo de días a futuro" name="max_days_ahead" type="number" defaultValue={String(maxDays)} />
+          <div>
+            <label htmlFor="cash_discount_percent" className="block text-xs text-ink/70 mb-1">Descuento por pago en efectivo (%)</label>
+            <input id="cash_discount_percent" name="cash_discount_percent" type="number" min={0} max={90} step={1}
+              defaultValue={String(cashDiscount)} className="w-full rounded-lg border border-lilac-300 px-2 py-1.5" />
+            <p className="text-xs text-ink/70 mt-1">Poné 0 para desactivarlo.</p>
+          </div>
           <div className="sm:col-span-2">
             <label htmlFor="about_text" className="block text-xs text-ink/70 mb-1">Texto de «Sobre mí»</label>
             <textarea id="about_text" name="about_text" rows={4} defaultValue={settings.about_text}

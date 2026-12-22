@@ -10,6 +10,7 @@ import { serviceSchema, testimonialSchema } from "@/lib/validation";
 import { formatDateEs, formatTimeEs } from "@/lib/format";
 import { calendarEnabled, createCalendarEvent, deleteCalendarEvent } from "@/lib/calendar";
 import { siteBaseUrl } from "@/lib/site";
+import { getNumberSetting } from "@/lib/settings";
 
 
 // ---------- Turnos ----------
@@ -38,12 +39,14 @@ export async function updateAppointmentStatus(formData: FormData) {
   const appt = rows[0];
   const svc = await sql`SELECT name FROM services WHERE id = ${appt.service_id}`;
   const serviceName = svc[0]?.name ?? "tu servicio";
+  const cashDiscount = await getNumberSetting("cash_discount_percent", 20);
   const fecha = formatDateEs(appt.starts_at);
   const hora = formatTimeEs(appt.starts_at);
 
   let bodyHtml = `<p>Hola ${appt.customer_name},</p>`;
   if (action === "confirm") {
     bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> quedó <strong>confirmado</strong>. ¡Te esperamos!</p>`;
+    if (cashDiscount > 0) bodyHtml += `<p>Recordá que abonando en efectivo tenés <strong>${cashDiscount}% de descuento</strong>.</p>`;
     bodyHtml += `<p>Para modificar o cancelar tu turno (hasta 24 hs antes): <a href="${siteBaseUrl()}/turno/${appt.manage_token}">${siteBaseUrl()}/turno/${appt.manage_token}</a></p>`;
   } else {
     bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> fue <strong>${conf.verb}</strong>.</p>`;
@@ -200,6 +203,14 @@ export async function saveSettings(formData: FormData) {
     if (v !== null) {
       await sql`INSERT INTO site_settings (key, value) VALUES (${key}, ${sql.json(String(v).slice(0, 3000))})
         ON CONFLICT (key) DO UPDATE SET value = ${sql.json(String(v).slice(0, 3000))}`;
+    }
+  }
+  const disc = formData.get("cash_discount_percent");
+  if (disc !== null && disc !== "") {
+    const n = Number(disc);
+    if (Number.isFinite(n) && Number.isInteger(Math.round(n)) && n >= 0 && n <= 90) {
+      await sql`INSERT INTO site_settings (key, value) VALUES ('cash_discount_percent', ${sql.json(Math.round(n))})
+        ON CONFLICT (key) DO UPDATE SET value = ${sql.json(Math.round(n))}`;
     }
   }
   for (const numKey of ["min_notice_hours", "max_days_ahead"]) {

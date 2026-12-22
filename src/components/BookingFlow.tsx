@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { STORAGE_KEY, parseStored, addStored } from "@/lib/myAppointments";
 import { formatARS } from "@/lib/format";
+import { cashPrice } from "@/lib/pricing";
 
 type Service = {
   id: number;
@@ -22,7 +23,7 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-export default function BookingFlow({ services, policy }: { services: Service[]; policy: string }) {
+export default function BookingFlow({ services, policy, cashDiscountPercent = 0 }: { services: Service[]; policy: string; cashDiscountPercent?: number }) {
   const now = new Date();
   const [service, setService] = useState<Service | null>(null);
   const [month, setMonth] = useState(`${now.getFullYear()}-${pad(now.getMonth() + 1)}`);
@@ -140,6 +141,11 @@ export default function BookingFlow({ services, policy }: { services: Service[];
             {service.name} · {fecha} · {time} hs
           </p>
         )}
+        {cashDiscountPercent > 0 && (
+          <p className="mt-2 text-sm text-teal-600 font-medium">
+            Abonando en efectivo tenés {cashDiscountPercent}% de descuento.
+          </p>
+        )}
         <p className="mt-2 text-ink/80">
           Te confirmamos a la brevedad por WhatsApp o email. Cualquier duda, escribinos.
         </p>
@@ -216,6 +222,11 @@ export default function BookingFlow({ services, policy }: { services: Service[];
               <span className="text-sm text-ink/70">
                 {s.duration_min} min · {formatARS(s.price_ars)}
               </span>
+              {cashDiscountPercent > 0 && cashPrice(s.price_ars, cashDiscountPercent) !== null && (
+                <span className="block text-xs text-teal-600 font-medium mt-0.5">
+                  {formatARS(cashPrice(s.price_ars, cashDiscountPercent))} en efectivo
+                </span>
+              )}
             </button>
           ))}
         </div>

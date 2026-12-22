@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { sql } from "@/lib/db";
 import { appointmentSchema } from "@/lib/validation";
-import { getContactSettings } from "@/lib/settings";
+import { getContactSettings, getNumberSetting } from "@/lib/settings";
 import { sendEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/ratelimit";
 import { resolveSlot } from "@/lib/booking";
@@ -74,6 +74,12 @@ export async function POST(req: NextRequest) {
   // Emails post-respuesta: after() garantiza que se completen en serverless
   // sin demorar el 201 a la clienta; una falla de email nunca rompe la reserva
   after(async () => {
+    let cashDiscount = 0;
+    try {
+      cashDiscount = await getNumberSetting("cash_discount_percent", 20);
+    } catch (e) {
+      console.error("Error leyendo cash_discount_percent", e);
+    }
     try {
       await sendEmail({
         to: input.customerEmail,
@@ -82,6 +88,7 @@ export async function POST(req: NextRequest) {
         body: `<p>Hola ${input.customerName},</p>
           <p>Recibimos tu solicitud de turno para <strong>${service.name}</strong> el <strong>${fechaLinda}</strong> a las <strong>${horaLinda} hs</strong>.</p>
           <p>Tu turno está <strong>pendiente de confirmación</strong>: te vamos a escribir a la brevedad para confirmarlo.</p>
+          ${cashDiscount > 0 ? `<p>Recordá que abonando en efectivo tenés <strong>${cashDiscount}% de descuento</strong>.</p>` : ""}
           <p>Para modificar o cancelar tu turno (hasta 24 hs antes): <a href="${siteBaseUrl()}/turno/${inserted.manage_token}">${siteBaseUrl()}/turno/${inserted.manage_token}</a></p>`,
       });
     } catch (e) {
