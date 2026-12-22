@@ -10,6 +10,7 @@
     "test": "vitest run",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "db:seed": "node --env-file=.env.local scripts/seed.mjs",
+    "db:backfill-customers": "node --env-file=.env.local scripts/backfill-customers.mjs",
     "logo:optimize": "node scripts/optimize-logo.mjs",
     "google:auth": "node --env-file=.env.local scripts/google-auth.mjs"
   },

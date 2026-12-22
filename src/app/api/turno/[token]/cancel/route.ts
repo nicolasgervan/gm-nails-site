@@ -80,7 +80,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     } catch (e) {
       console.error("Error email aviso cancelación", e);
     }
-    try {
+    if (appt.customer_email) {
+      try {
       await sendEmail({
         to: appt.customer_email,
         subject: "Tu turno fue cancelado · GM Nails Studio",
@@ -89,8 +90,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
           <p>Tu turno de <strong>${appt.service_name}</strong> del <strong>${fechaLinda}</strong> a las <strong>${horaLinda} hs</strong> quedó <strong>cancelado</strong>.</p>
           <p>Si querés reservar otro horario, entrá al sitio y elegí el que te quede mejor.</p>`,
       });
-    } catch (e) {
-      console.error("Error email clienta cancelación", e);
+      } catch (e) {
+        console.error("Error email clienta cancelación", e);
+      }
     }
   });
 

@@ -8,9 +8,8 @@ import { sendEmail } from "@/lib/email";
 import { saveImage, validateImage } from "@/lib/storage";
 import { serviceSchema, testimonialSchema } from "@/lib/validation";
 import { formatDateEs, formatTimeEs } from "@/lib/format";
-import { calendarEnabled, createCalendarEvent, deleteCalendarEvent } from "@/lib/calendar";
-import { siteBaseUrl } from "@/lib/site";
-import { getNumberSetting } from "@/lib/settings";
+import { deleteCalendarEvent } from "@/lib/calendar";
+import { notifyConfirmed } from "@/lib/appointmentNotifications";
 
 
 // ---------- Turnos ----------
@@ -37,53 +36,35 @@ export async function updateAppointmentStatus(formData: FormData) {
     RETURNING id, customer_name, customer_email, customer_phone, notes, starts_at, ends_at, service_id, google_event_id, manage_token`;
   if (!rows.length) return void console.warn("Turno no encontrado");
   const appt = rows[0];
-  const svc = await sql`SELECT name FROM services WHERE id = ${appt.service_id}`;
-  const serviceName = svc[0]?.name ?? "tu servicio";
-  const cashDiscount = await getNumberSetting("cash_discount_percent", 20);
-  const fecha = formatDateEs(appt.starts_at);
-  const hora = formatTimeEs(appt.starts_at);
 
-  let bodyHtml = `<p>Hola ${appt.customer_name},</p>`;
-  if (action === "confirm") {
-    bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> quedó <strong>confirmado</strong>. ¡Te esperamos!</p>`;
-    if (cashDiscount > 0) bodyHtml += `<p>Recordá que abonando en efectivo tenés <strong>${cashDiscount}% de descuento</strong>.</p>`;
-    bodyHtml += `<p>Para modificar o cancelar tu turno (hasta 24 hs antes): <a href="${siteBaseUrl()}/turno/${appt.manage_token}">${siteBaseUrl()}/turno/${appt.manage_token}</a></p>`;
-  } else {
-    bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> fue <strong>${conf.verb}</strong>.</p>`;
-    if (reason) bodyHtml += `<p>Motivo: ${reason}</p>`;
-    bodyHtml += `<p>Cualquier duda, escribinos y buscamos otra fecha.</p>`;
-  }
-
-  // El cambio de estado ya quedó registrado: el email se completa post-respuesta
+  // El cambio de estado ya quedó registrado: los efectos se completan post-respuesta
   // y su falla no revierte la acción, solo se loguea
   after(async () => {
-    try {
-      await sendEmail({
-        to: appt.customer_email,
-        subject: `${conf.title} · GM Nails Studio`,
-        title: conf.title,
-        body: bodyHtml,
-      });
-    } catch (e) {
-      console.error("Error email estado turno", e);
+    if (action === "confirm") {
+      await notifyConfirmed(appt as never, { sendMail: true });
+      return;
     }
-    if (action === "confirm" && !appt.google_event_id && calendarEnabled()) {
+    const svc = await sql`SELECT name FROM services WHERE id = ${appt.service_id}`;
+    const serviceName = svc[0]?.name ?? "tu servicio";
+    const fecha = formatDateEs(appt.starts_at);
+    const hora = formatTimeEs(appt.starts_at);
+    if (appt.customer_email) {
       try {
-        const eventId = await createCalendarEvent({
-          serviceName,
-          customerName: appt.customer_name,
-          customerPhone: appt.customer_phone,
-          customerEmail: appt.customer_email,
-          notes: appt.notes ?? "",
-          startsAt: appt.starts_at,
-          endsAt: appt.ends_at,
-          manageUrl: `${siteBaseUrl()}/turno/${appt.manage_token}`,
+        let bodyHtml = `<p>Hola ${appt.customer_name},</p>`;
+        bodyHtml += `<p>Tu turno para <strong>${serviceName}</strong> el <strong>${fecha}</strong> a las <strong>${hora} hs</strong> fue <strong>${conf.verb}</strong>.</p>`;
+        if (reason) bodyHtml += `<p>Motivo: ${reason}</p>`;
+        bodyHtml += `<p>Cualquier duda, escribinos y buscamos otra fecha.</p>`;
+        await sendEmail({
+          to: appt.customer_email,
+          subject: `${conf.title} · GM Nails Studio`,
+          title: conf.title,
+          body: bodyHtml,
         });
-        if (eventId) await sql`UPDATE appointments SET google_event_id = ${eventId} WHERE id = ${appt.id}`;
       } catch (e) {
-        console.error("Error Google Calendar", e);
+        console.error("Error email estado turno", e);
       }
-    } else if ((action === "reject" || action === "cancel") && appt.google_event_id) {
+    }
+    if ((action === "reject" || action === "cancel") && appt.google_event_id) {
       try {
         await deleteCalendarEvent(appt.google_event_id);
         await sql`UPDATE appointments SET google_event_id = NULL WHERE id = ${appt.id}`;

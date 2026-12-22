@@ -27,7 +27,7 @@ const dayNames = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes
 export default async function TurnosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; from?: string; to?: string; view?: string; week?: string }>;
+  searchParams: Promise<{ status?: string; from?: string; to?: string; view?: string; week?: string; creado?: string }>;
 }) {
   const sp = await searchParams;
   const status = sp.status && statusLabels[sp.status] ? sp.status : "";
@@ -38,8 +38,9 @@ export default async function TurnosPage({
   const fromTs = /^\d{4}-\d{2}-\d{2}$/.test(from) ? zonedDateTime(from) : null;
   const toTs = /^\d{4}-\d{2}-\d{2}$/.test(to) ? addDays(zonedDateTime(to), 1) : null;
   const appointments = await sql`
-    SELECT a.*, s.name AS service_name, s.duration_min, s.price_ars
+    SELECT a.*, s.name AS service_name, s.duration_min, s.price_ars, c.name AS ficha_name, c.email AS ficha_email
     FROM appointments a JOIN services s ON s.id = a.service_id
+    LEFT JOIN customers c ON c.id = a.customer_id
     WHERE (${status} = '' OR a.status = ${status})
       AND (${fromTs}::timestamptz IS NULL OR a.starts_at >= ${fromTs})
       AND (${toTs}::timestamptz IS NULL OR a.starts_at < ${toTs})
@@ -63,10 +64,13 @@ export default async function TurnosPage({
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-serif text-2xl text-purple-700 font-semibold">Turnos</h1>
         <div className="ml-auto flex gap-2 text-sm">
+          <a href="/admin/turnos/nuevo" className="px-3 py-1.5 rounded-full bg-purple-700 text-white">Nuevo turno</a>
           <a href={`/admin/turnos?status=${status}`} className={`px-3 py-1.5 rounded-full border ${view === "lista" ? "bg-purple-700 text-white border-purple-700" : "border-lilac-300"}`}>Lista</a>
           <a href="/admin/turnos?view=calendario" className={`px-3 py-1.5 rounded-full border ${view === "calendario" ? "bg-purple-700 text-white border-purple-700" : "border-lilac-300"}`}>Calendario</a>
         </div>
       </div>
+
+      {sp.creado && <p className="rounded-xl bg-teal-300/40 px-4 py-2 text-sm">Turno creado y confirmado.</p>}
 
       {view === "lista" && (
         <>
@@ -108,6 +112,15 @@ export default async function TurnosPage({
                     {a.status === "cancelled" && a.cancelled_by === "customer" && (
                       <p className="text-xs mt-1 px-2 py-0.5 rounded-full bg-gold/20 text-ink/80 inline-block">Cancelado por la clienta</p>
                     )}
+                    {a.ficha_name && (() => {
+                      const norm = (v: string | null) => (v ?? "").trim().toLowerCase();
+                      const difiere = norm(a.customer_name) !== norm(a.ficha_name) || norm(a.customer_email) !== norm(a.ficha_email);
+                      return difiere ? (
+                        <p className="text-xs mt-1 px-2 py-0.5 rounded-full bg-gold/20 text-ink/80 inline-block">
+                          Datos distintos a la ficha de {a.ficha_name}
+                        </p>
+                      ) : null;
+                    })()}
                     {a.status === "pending" && a.previous_starts_at && (
                       <p className="text-xs mt-1 px-2 py-0.5 rounded-full bg-lilac-100 text-purple-700 inline-block">
                         Reprogramado por la clienta (antes: {formatDateEs(a.previous_starts_at)} {formatTimeEs(a.previous_starts_at)} hs)

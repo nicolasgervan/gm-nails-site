@@ -78,6 +78,16 @@ solicitud y confirmación. Se edita desde el panel en **Admin → Contenido → 
 efectivo (%)**; con **0** se desactiva todo lo relacionado a la promo. Los precios en efectivo se
 calculan redondeando a centenas (`src/lib/pricing.ts`).
 
+## Agenda de clientas y turnos desde el admin
+
+El panel tiene una agenda de clientas (**Admin → Clientas**) con ficha (teléfono como clave,
+email/Instagram/cumpleaños opcionales, notas internas) e historial de turnos. Las reservas del
+sitio crean o reutilizan la ficha por teléfono automáticamente sin pisar datos. Desde
+**Admin → Turnos → Nuevo turno** la dueña puede cargar turnos que quedan confirmados
+directamente, con el mismo mail y evento de Calendar que una confirmación del panel.
+Después de aplicar la migración 0004, correr una sola vez `npm run db:backfill-customers`
+para crear las fichas de los turnos ya existentes.
+
 ## Deploy (Vercel)
 
 1. Crear base Postgres gestionada (Supabase o Neon) y copiar la `DATABASE_URL`.

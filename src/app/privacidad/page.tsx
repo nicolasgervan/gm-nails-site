@@ -42,7 +42,9 @@ export default function Privacidad() {
         <Section title="Para qué los usamos">
           <p>
             Los usamos para gestionar tu turno, contactarte para confirmarlo o reprogramarlo y enviarte
-            la confirmación y recordatorios. No usamos tus datos para publicidad ni los vendemos o
+            la confirmación y recordatorios. Guardamos tus datos de contacto en nuestra agenda de
+            clientas para gestionar tus turnos futuros; podés pedir que los eliminemos cuando quieras.
+            No usamos tus datos para publicidad ni los vendemos o
             cedemos a terceros.
           </p>
         </Section>

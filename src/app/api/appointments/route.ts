@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/ratelimit";
 import { resolveSlot } from "@/lib/booking";
 import { siteBaseUrl } from "@/lib/site";
+import { upsertCustomerByPhone } from "@/lib/customers";
 import { formatDateEs, formatTimeEs } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
@@ -63,6 +64,21 @@ export async function POST(req: NextRequest) {
       );
     }
     throw err;
+  }
+
+  // Agenda de clientas: crear/reutilizar la ficha por teléfono y vincular el turno.
+  // Nunca rompe la reserva: cualquier falla solo se loguea sin PII.
+  try {
+    const customer = await upsertCustomerByPhone(sql, {
+      name: input.customerName,
+      phone: input.customerPhone,
+      email: input.customerEmail,
+    });
+    if (customer?.id) {
+      await sql`UPDATE appointments SET customer_id = ${customer.id} WHERE id = ${inserted.id} AND customer_id IS NULL`;
+    }
+  } catch (e) {
+    console.error("Error agenda de clientas", e instanceof Error ? e.message : "desconocido");
   }
 
   const fechaLinda = formatDateEs(wanted.start);

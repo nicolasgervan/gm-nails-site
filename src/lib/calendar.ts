@@ -12,7 +12,7 @@ export type CalendarAppointment = {
   serviceName: string;
   customerName: string;
   customerPhone: string;
-  customerEmail: string;
+  customerEmail?: string | null;
   notes: string;
   startsAt: Date | string;
   endsAt: Date | string;
@@ -20,7 +20,8 @@ export type CalendarAppointment = {
 };
 
 export function buildEventBody(a: CalendarAppointment): object {
-  const lines = [`WhatsApp: ${a.customerPhone}`, `Email: ${a.customerEmail}`];
+  const lines = [`WhatsApp: ${a.customerPhone}`];
+  if (a.customerEmail) lines.push(`Email: ${a.customerEmail}`);
   if (a.notes.trim()) lines.push(`Notas: ${a.notes}`);
   if (a.manageUrl) lines.push(`Modificar o cancelar: ${a.manageUrl}`);
   return {
@@ -28,7 +29,7 @@ export function buildEventBody(a: CalendarAppointment): object {
     description: lines.join("\n"),
     start: { dateTime: new Date(a.startsAt).toISOString(), timeZone: TZ },
     end: { dateTime: new Date(a.endsAt).toISOString(), timeZone: TZ },
-    attendees: [{ email: a.customerEmail, displayName: a.customerName }],
+    ...(a.customerEmail ? { attendees: [{ email: a.customerEmail, displayName: a.customerName }] } : {}),
     reminders: {
       useDefault: false,
       overrides: [
@@ -69,7 +70,8 @@ async function googleFetch(url: string, init: RequestInit): Promise<Response> {
 
 export async function createCalendarEvent(a: CalendarAppointment): Promise<string | null> {
   if (!calendarEnabled()) return null;
-  const res = await googleFetch(`${eventsBase()}?sendUpdates=all`, {
+  const sendUpdates = a.customerEmail ? "all" : "none";
+  const res = await googleFetch(`${eventsBase()}?sendUpdates=${sendUpdates}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(buildEventBody(a)),

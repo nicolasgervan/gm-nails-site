@@ -122,7 +122,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     } catch (e) {
       console.error("Error email aviso reprogramación", e);
     }
-    try {
+    if (appt.customer_email) {
+      try {
       await sendEmail({
         to: appt.customer_email,
         subject: "Tu turno fue reprogramado · GM Nails Studio",
@@ -131,8 +132,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
           <p>Tu turno de <strong>${appt.service_name}</strong> pasó del <strong>${antesFecha}</strong> a las <strong>${antesHora} hs</strong> al <strong>${ahoraFecha}</strong> a las <strong>${ahoraHora} hs</strong>.</p>
           <p>Quedó <strong>pendiente de confirmación</strong>: te vamos a escribir a la brevedad para confirmarlo.</p>`,
       });
-    } catch (e) {
-      console.error("Error email clienta reprogramación", e);
+      } catch (e) {
+        console.error("Error email clienta reprogramación", e);
+      }
     }
   });
 

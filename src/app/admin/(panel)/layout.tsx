@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const navItems = [
   ["/admin/turnos", "Turnos"],
   ["/admin/disponibilidad", "Disponibilidad"],
+  ["/admin/clientas", "Clientas"],
   ["/admin/servicios", "Servicios"],
   ["/admin/contenido", "Contenido"],
 ] as const;

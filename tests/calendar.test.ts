@@ -116,3 +116,20 @@ describe("con configuración de Google", () => {
     await expect(deleteCalendarEvent("evt123")).rejects.toThrow(/500/);
   });
 });
+
+describe("buildEventBody sin email", () => {
+  it("omite attendees y no imprime 'Email:' vacío", () => {
+    const body = buildEventBody({
+      serviceName: "Manicuría",
+      customerName: "Ana",
+      customerPhone: "2494",
+      customerEmail: null,
+      notes: "",
+      startsAt: "2026-01-10T13:00:00.000Z",
+      endsAt: "2026-01-10T14:00:00.000Z",
+    }) as Record<string, unknown>;
+    expect(body.attendees).toBeUndefined();
+    expect(String(body.description)).not.toContain("Email:");
+    expect(String(body.description)).toContain("WhatsApp: 2494");
+  });
+});
