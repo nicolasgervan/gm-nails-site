@@ -23,6 +23,17 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
+// Lleva la vista al paso que acaba de aparecer cuando quedó escondido más abajo de la pantalla
+// (típico en celulares), para que quien reserva note que hay que seguir con el siguiente paso
+function revealStep(el: HTMLElement | null) {
+  if (!el) return;
+  const top = el.getBoundingClientRect().top;
+  if (top < 72 || top > window.innerHeight * 0.55) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  }
+}
+
 export default function BookingFlow({ services, policy, cashDiscountPercent = 0 }: { services: Service[]; policy: string; cashDiscountPercent?: number }) {
   const now = new Date();
   const [service, setService] = useState<Service | null>(null);
@@ -127,6 +138,20 @@ export default function BookingFlow({ services, policy, cashDiscountPercent = 0 
     doneRef.current?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
     doneRef.current?.focus({ preventScroll: true });
   }, [status]);
+
+  const calendarRef = useRef<HTMLElement>(null);
+  const slotsRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (service) revealStep(calendarRef.current);
+  }, [service]);
+  useEffect(() => {
+    if (date) revealStep(slotsRef.current);
+  }, [date]);
+  useEffect(() => {
+    if (time) revealStep(formRef.current);
+  }, [time]);
 
   if (status === "done") {
     const fecha = date
@@ -234,7 +259,7 @@ export default function BookingFlow({ services, policy, cashDiscountPercent = 0 
 
       {/* Paso 2: calendario */}
       {service && (
-        <section aria-label="Paso 2: elegí el día">
+        <section ref={calendarRef} aria-label="Paso 2: elegí el día" className="scroll-mt-20">
           <h3 className="font-serif text-xl text-purple-700 mb-3">2. Elegí el día</h3>
           <div className="max-w-sm rounded-xl border border-lilac-100 p-4 bg-white">
             <div className="flex items-center justify-between mb-2">
@@ -278,7 +303,7 @@ export default function BookingFlow({ services, policy, cashDiscountPercent = 0 
 
       {/* Paso 3: horarios */}
       {service && date && (
-        <section aria-label="Paso 3: elegí el horario">
+        <section ref={slotsRef} aria-label="Paso 3: elegí el horario" className="scroll-mt-20">
           <h3 className="font-serif text-xl text-purple-700 mb-3">3. Elegí el horario</h3>
           {slots === null && <p className="text-sm text-ink/60">Cargando horarios…</p>}
           {slots !== null && slots.length === 0 && (
@@ -306,7 +331,7 @@ export default function BookingFlow({ services, policy, cashDiscountPercent = 0 
 
       {/* Paso 4: datos */}
       {service && date && time && (
-        <section aria-label="Paso 4: tus datos">
+        <section ref={formRef} aria-label="Paso 4: tus datos" className="scroll-mt-20">
           <h3 className="font-serif text-xl text-purple-700 mb-3">4. Tus datos</h3>
           <form onSubmit={submit} className="space-y-4 max-w-md">
             <div>
