@@ -217,7 +217,7 @@ export default async function TurnosPage({
               const dayExceptions = weekExceptions.filter((ex) => ex.day === dayStr);
               const fullDayBlock = dayExceptions.some((ex) => ex.type === "block" && !ex.start_hm);
               return (
-                <div key={i} className={`rounded-xl border p-2 min-h-24 ${dayExceptions.length ? "bg-ink/10 border-ink/20" : "bg-white border-lilac-100"}`}>
+                <div key={i} className={`rounded-xl border p-2 min-h-24 ${fullDayBlock ? "bg-ink/10 border-ink/20" : "bg-white border-lilac-100"}`}>
                   <p className="text-xs font-medium text-purple-700 capitalize">
                     {dayNames[day.getDay()]} {day.getDate()}
                   </p>
