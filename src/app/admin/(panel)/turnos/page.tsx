@@ -58,6 +58,14 @@ export default async function TurnosPage({
         WHERE a.starts_at >= ${weekStart} AND a.starts_at < ${weekEnd} AND a.status IN ('pending','confirmed')
         ORDER BY a.starts_at`
     : [];
+  const weekExceptions = view === "calendario"
+    ? await sql`
+        SELECT to_char(date, 'YYYY-MM-DD') AS day, to_char(start_time, 'HH24:MI') AS start_hm,
+               to_char(end_time, 'HH24:MI') AS end_hm, type, note
+        FROM availability_exceptions
+        WHERE date >= ${format(weekStart, "yyyy-MM-dd")} AND date < ${format(weekEnd, "yyyy-MM-dd")}
+        ORDER BY date, start_time NULLS FIRST`
+    : [];
 
   return (
     <div className="space-y-6">
@@ -206,11 +214,26 @@ export default async function TurnosPage({
                 const t = new TZDate(new Date(a.starts_at), TIMEZONE);
                 return format(t, "yyyy-MM-dd") === dayStr;
               });
+              const dayExceptions = weekExceptions.filter((ex) => ex.day === dayStr);
+              const fullDayBlock = dayExceptions.some((ex) => ex.type === "block" && !ex.start_hm);
               return (
-                <div key={i} className="bg-white rounded-xl border border-lilac-100 p-2 min-h-24">
+                <div key={i} className={`rounded-xl border p-2 min-h-24 ${dayExceptions.length ? "bg-ink/10 border-ink/20" : "bg-white border-lilac-100"}`}>
                   <p className="text-xs font-medium text-purple-700 capitalize">
                     {dayNames[day.getDay()]} {day.getDate()}
                   </p>
+                  {dayExceptions.length > 0 && (
+                    <ul className="mt-1 space-y-1">
+                      {dayExceptions.map((ex, k) => (
+                        <li key={k} className="text-xs rounded-lg px-1.5 py-1 bg-ink/15 text-ink/80">
+                          <span className="font-medium">
+                            {ex.type === "block" ? (fullDayBlock && !ex.start_hm ? "Día bloqueado" : "Bloqueo") : "Horario extra"}
+                          </span>
+                          {ex.start_hm && ex.end_hm ? ` ${ex.start_hm}–${ex.end_hm}` : ""}
+                          {ex.note ? ` · ${ex.note}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <ul className="mt-1 space-y-1">
                     {items.map((a) => (
                       <li key={a.id} className={`text-xs rounded-lg px-1.5 py-1 ${a.status === "pending" ? "bg-gold/20" : "bg-teal-300/40"}`}>
