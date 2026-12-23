@@ -7,7 +7,7 @@ export default function Gallery({ images }: { images: { id: number; image_url: s
   const current = active !== null ? images[active] : null;
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {images.map((img, i) => (
           <button
             key={img.id}
